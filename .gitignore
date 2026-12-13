@@ -1,0 +1,58 @@
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Restricted / Raw External Datasets & Local Lakehouse Volumes
+data/raw/
+data/lakehouse/
+data/bronze/
+data/silver/
+data/gold/
+data/quarantine/
+!data/manifest/
+!data/fixtures/
+!data/README.md
+
+# MLflow & Local Model Binary Artifacts (metadata/summaries tracked in results/)
+mlruns/
+mlartifacts/
+artifacts/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+ENV/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Spark / Java / Delta local runtime
+spark-warehouse/
+metastore_db/
+derby.log
+.ivy2/
+
+# Frontend / Node
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/tsconfig.tsbuildinfo
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.log
