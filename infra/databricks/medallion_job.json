@@ -1,0 +1,45 @@
+{
+  "_classification": "PROPOSED_CLOUD_INFRASTRUCTURE_NOT_PROVISIONED",
+  "_note": "Authorized Azure Databricks Job Workflow specification mapping local PySpark 3.5 + Delta Lake 3.2 Medallion modules to Unity Catalog / ADLS Gen2.",
+  "name": "enterprise-retail-demand-medallion-and-batch-scoring",
+  "email_notifications": {},
+  "max_concurrent_runs": 1,
+  "job_clusters": [
+    {
+      "job_cluster_key": "medallion_delta_cluster",
+      "new_cluster": {
+        "spark_version": "15.4.x-scala2.12",
+        "node_type_id": "Standard_DS4_v2",
+        "num_workers": 2,
+        "data_security_mode": "USER_ISOLATION",
+        "spark_conf": {
+          "spark.sql.session.timeZone": "UTC",
+          "spark.databricks.delta.schema.autoMerge.enabled": "true"
+        }
+      }
+    }
+  ],
+  "tasks": [
+    {
+      "task_key": "bronze_delta_ingestion",
+      "job_cluster_key": "medallion_delta_cluster",
+      "spark_python_task": {
+        "python_file": "abfss://deployments@rdistorage.dfs.core.windows.net/pipelines/medallion_orchestrator.py",
+        "parameters": ["--dataset-mode", "m5_local"]
+      }
+    },
+    {
+      "task_key": "rolling_backtest_and_mlflow_gate",
+      "depends_on": [{ "task_key": "bronze_delta_ingestion" }],
+      "job_cluster_key": "medallion_delta_cluster",
+      "spark_python_task": {
+        "python_file": "abfss://deployments@rdistorage.dfs.core.windows.net/forecasting/backtest_runner.py"
+      }
+    }
+  ],
+  "schedule": {
+    "quartz_cron_expression": "0 0 3 * * ?",
+    "timezone_id": "UTC",
+    "pause_status": "PAUSED"
+  }
+}

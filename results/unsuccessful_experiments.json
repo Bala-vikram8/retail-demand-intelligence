@@ -1,0 +1,34 @@
+{
+  "generated_at_utc": "2026-12-14T09:54:37.402643+00:00",
+  "dataset_version": "m5_cohort_300x1095_v1",
+  "count": 2,
+  "experiments": [
+    {
+      "model_name": "XGBoost_Global",
+      "mlflow_run_id": "9fb990a9149e41da85c451169d552a91",
+      "reason_preserved": "Quality gate failed \u2014 preserved for auditability and directional bias analysis.",
+      "failed_checks": [
+        "beats_best_statistical_baseline"
+      ],
+      "validation_wape": 0.45466,
+      "validation_signed_bias": 0.01304,
+      "untouched_test_wape": 0.42671,
+      "untouched_test_signed_bias": -0.0751,
+      "notes": ""
+    },
+    {
+      "model_name": "LightGBM_L1_MedianBiased",
+      "mlflow_run_id": "40b1715d9bac4a19bb224b766e6de0a1",
+      "reason_preserved": "Quality gate failed \u2014 preserved for auditability and directional bias analysis.",
+      "failed_checks": [
+        "abs_bias_within_bound",
+        "no_systematic_underforecasting"
+      ],
+      "validation_wape": 0.41668,
+      "validation_signed_bias": -0.13685,
+      "untouched_test_wape": 0.41144,
+      "untouched_test_signed_bias": -0.1824,
+      "notes": "Intentional challenger investigation (Section 15): L1 median regression on zero-heavy retail series minimizes pointwise absolute deviations toward zero but induces severe systematic negative bias."
+    }
+  ]
+}

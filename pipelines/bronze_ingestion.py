@@ -20,7 +20,6 @@ from delta.tables import DeltaTable
 from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql import functions as F
 
-
 BRONZE_TABLE_SPECS: dict[str, dict[str, Any]] = {
     "sales": {
         "file_name": "sales_raw.parquet",

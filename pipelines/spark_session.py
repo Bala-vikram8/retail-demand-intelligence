@@ -8,6 +8,7 @@ Never described or reported as an Azure Databricks runtime.
 from __future__ import annotations
 
 import os
+
 from pyspark.sql import SparkSession
 
 

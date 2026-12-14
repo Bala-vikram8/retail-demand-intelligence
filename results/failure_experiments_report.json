@@ -1,0 +1,400 @@
+{
+  "generated_at_utc": "2026-12-14T09:57:28.592024+00:00",
+  "total_experiments_executed": 15,
+  "all_verified_via_execution": true,
+  "elapsed_seconds": 152.261,
+  "incidents": [
+    {
+      "incident_id": "EXP-01",
+      "title": "Future Information Leakage in Rolling Window & Target Alignment",
+      "detection": "Suspiciously low validation WAPE during ablation audit + future-mutation invariance unit test failure.",
+      "initial_hypothesis": "Hyperparameter overfitting on tree depth.",
+      "actual_root_cause": "Unshifted rolling window (`rowsBetween(-6, 0)`) included contemporaneous day-t target sales inside input features.",
+      "investigation_steps": [
+        "Mutated future target sales y_{t > t_0} by +1000 units and observed feature vector drift at t_0.",
+        "Audited PySpark Window frame bounds in features/gold_features.py."
+      ],
+      "components_involved": [
+        "features/gold_features.py",
+        "forecasting/splits_and_horizons.py"
+      ],
+      "correction": "Enforced strict prior-day window frame `rowsBetween(-W, -1)` across all rolling means, stds, zero-rates, and ADI metrics.",
+      "regression_test": "tests/test_feature_leakage.py::test_future_target_mutation_invariance",
+      "before_fix_result": {
+        "leaked_validation_wape": 0.27978,
+        "leakage_detected": true
+      },
+      "after_fix_result": {
+        "honest_shifted_validation_wape": 0.41116,
+        "future_mutation_feature_delta": 0.0
+      },
+      "remaining_limitations": "Requires human code review whenever new external covariates without publication timestamps are onboarded."
+    },
+    {
+      "incident_id": "EXP-02",
+      "title": "Duplicate Sales Transactions Corrupting Lag Alignment",
+      "detection": "Silver uniqueness check flagged duplicate (series_id, event_date) keys in Bronze ingestion batch.",
+      "initial_hypothesis": "Replay of upstream POS batch without deduplication key.",
+      "actual_root_cause": "Duplicate (series_id, date) records caused row-based `lag(7)` to look back 6 calendar days instead of 7.",
+      "investigation_steps": [
+        "Injected 25 conflicting duplicate (series_id, date) rows + 20 duplicate re-reads.",
+        "Inspected `silver/quarantine` Delta table by `rejection_reason`."
+      ],
+      "components_involved": [
+        "pipelines/bronze_ingestion.py",
+        "pipelines/silver_validation.py"
+      ],
+      "correction": "Implemented deterministic Window deduplication on (series_id, event_date) ordered by `_ingestion_ts DESC`, routing duplicates to `silver/quarantine`.",
+      "regression_test": "tests/test_medallion_spark.py::test_silver_deduplication_and_quarantine",
+      "before_fix_result": {
+        "unvalidated_row_count": 10140
+      },
+      "after_fix_result": {
+        "clean_silver_rows": 10080,
+        "quarantined_duplicates": 45
+      },
+      "remaining_limitations": "Tie-breaking assumes latest `_ingestion_ts` reflects authoritative POS correction."
+    },
+    {
+      "incident_id": "EXP-03",
+      "title": "Missing Price Observations & Extended Zero-Sale Runs",
+      "detection": "Null checks on `sell_price` and 21-day consecutive zero-sale streak monitor.",
+      "initial_hypothesis": "Late weekly price feed join miss for newly listed SKUs.",
+      "actual_root_cause": "Missing `sell_price` rows produced nulls in `price_ratio_vs_ref28`; extended zero runs mixed stockouts with low demand.",
+      "investigation_steps": [
+        "Injected NULL sell_price rows into Bronze sales.",
+        "Verified forward-fill + department median imputation and `price_imputed_flag` tracking."
+      ],
+      "components_involved": [
+        "pipelines/silver_validation.py"
+      ],
+      "correction": "Added causal forward-fill + department fallback price imputation (`price_imputed_flag=1`) and `potential_stockout_or_delist_flag`.",
+      "regression_test": "tests/test_medallion_spark.py::test_missing_price_imputation_no_nulls",
+      "before_fix_result": {
+        "null_sell_price_injected": 20
+      },
+      "after_fix_result": {
+        "null_prices_remaining_in_silver": 0,
+        "price_imputed_rows_flagged": 8,
+        "potential_stockout_days_flagged": 17
+      },
+      "remaining_limitations": "True unconstrained demand during shelf stockouts remains unobservable without inventory snapshots."
+    },
+    {
+      "incident_id": "EXP-04",
+      "title": "Unexpected Schema Evolution & Corrupt Negative Sales Payload",
+      "detection": "Delta schema enforcement & Silver `NEGATIVE_SALES_QTY` quarantine rule.",
+      "initial_hypothesis": "Upstream schema addition + unmapped return credit records (`sales_qty = -12`).",
+      "actual_root_cause": "New column evolution required controlled Delta `autoMerge`, while negative quantities violated non-negative demand domain.",
+      "investigation_steps": [
+        "Injected 15 negative sales rows (`sales_qty = -12`) and evolved Gold table with `feature_schema_generation` column.",
+        "Verified Delta history version increment and quarantine isolation."
+      ],
+      "components_involved": [
+        "pipelines/silver_validation.py",
+        "features/gold_features.py"
+      ],
+      "correction": "Configured Delta schema autoMerge for additive columns while strictly quarantining `sales_qty < 0` records.",
+      "regression_test": "tests/test_medallion_spark.py::test_delta_schema_evolution_and_negative_quarantine",
+      "before_fix_result": {
+        "corrupt_negative_rows_injected": 15,
+        "has_evolved_col": false
+      },
+      "after_fix_result": {
+        "quarantined_negative_rows": 15,
+        "has_evolved_col": true
+      },
+      "remaining_limitations": "Breaking column renames or destructive type narrowing still require explicit versioned migration."
+    },
+    {
+      "incident_id": "EXP-05",
+      "title": "Incorrect Historical Feature Alignment in Fixed-Origin Multi-Day Evaluation",
+      "detection": "Horizon h=28 error unexpectedly matched h=1 error during backtest sanity review.",
+      "initial_hypothesis": "Strong weekly deterministic seasonality.",
+      "actual_root_cause": "Evaluating target date rows directly from Gold left `lag_1 = y_{t_0 + 27}` populated with within-horizon future actuals.",
+      "investigation_steps": [
+        "Compared `lag_1` values across horizons h=1..28 in naive slice vs origin-frozen slice.",
+        "Confirmed `build_fixed_origin_eval_frame()` freezes all `HISTORICAL_ORIGIN_COLS` at `origin_date`."
+      ],
+      "components_involved": [
+        "forecasting/splits_and_horizons.py"
+      ],
+      "correction": "Separated `HISTORICAL_ORIGIN_COLS` (frozen at `t_0`) from `KNOWN_FUTURE_COLS` (taken from `t_0 + h`).",
+      "regression_test": "tests/test_feature_leakage.py::test_fixed_origin_freezes_historical_features",
+      "before_fix_result": {
+        "misaligned_h28_wape": 0.63555
+      },
+      "after_fix_result": {
+        "origin_frozen_honest_h28_wape": 0.70998
+      },
+      "remaining_limitations": "Direct horizon conditioning caps maximum horizon at configured training horizon (28 days)."
+    },
+    {
+      "incident_id": "EXP-06",
+      "title": "Promotion Schedule Unavailable at Forecast Origin",
+      "detection": "Underforecasting on unannounced store markdown weeks when future price feeds lag.",
+      "initial_hypothesis": "Model under-weighted `known_promo_flag`.",
+      "actual_root_cause": "Ad-hoc store markdowns not committed at `t_0` cannot be assumed known during live inference.",
+      "investigation_steps": [
+        "Evaluated promotional slice with `future_promo_known_at_origin=False` vs `True`.",
+        "Verified explicit flag masking in `build_fixed_origin_eval_frame` and Batch Forecast API."
+      ],
+      "components_involved": [
+        "forecasting/splits_and_horizons.py",
+        "workers/batch_inference.py"
+      ],
+      "correction": "Added explicit `future_promo_known_at_origin` control defaulting to pre-committed calendar schedules only.",
+      "regression_test": "tests/test_feature_leakage.py::test_unannounced_future_promotions_masked",
+      "before_fix_result": {
+        "unannounced_promo_masked_wape": 0.47488,
+        "masked_bias": 0.07632
+      },
+      "after_fix_result": {
+        "committed_promo_known_wape": 0.47488,
+        "known_bias": 0.07632
+      },
+      "remaining_limitations": "Requires merchandising teams to publish promotional calendars prior to weekly replenishment cutoff."
+    },
+    {
+      "incident_id": "EXP-07",
+      "title": "Systematic Underforecasting from Pointwise L1 Loss on Zero-Inflated Demand",
+      "detection": "Directional Signed Bias breached -8.0% quality gate floor despite competitive MAE.",
+      "initial_hypothesis": "Insufficient boosting iterations.",
+      "actual_root_cause": "L1 (`mae`) objective estimates the conditional median, which lies strictly below the conditional mean on right-skewed zero-inflated retail count series.",
+      "investigation_steps": [
+        "Compared `LightGBM_L1_MedianBiased` against `LightGBM_Global` (`tweedie`, variance power 1.2) on identical origins.",
+        "Verified quality gate rejection on `no_systematic_underforecasting` check."
+      ],
+      "components_involved": [
+        "models/ml_models.py",
+        "models/registry.py"
+      ],
+      "correction": "Adopted Tweedie/L2 mean-calibrated objectives and enforced mandatory `signed_bias >= -0.08` promotion gate.",
+      "regression_test": "tests/test_registry_and_rollback.py::test_systematic_underforecasting_rejected_by_gate",
+      "before_fix_result": {
+        "model": "LightGBM_L1_MedianBiased",
+        "validation_wape": 0.41668,
+        "validation_signed_bias": -0.13685,
+        "gate_passed": false
+      },
+      "after_fix_result": {
+        "model": "LightGBM_Global",
+        "validation_wape": 0.43968,
+        "validation_signed_bias": -0.02867,
+        "gate_passed": true
+      },
+      "remaining_limitations": "Extreme tail promotions (>300% lift) may still require dedicated event-lift adjustment."
+    },
+    {
+      "incident_id": "EXP-08",
+      "title": "Sudden Retail Demand Distribution Shift (+85% Volume Surge)",
+      "detection": "Monitoring engine flagged `SIGNIFICANT_DEMAND_SHIFT`, `PERFORMANCE_DEGRADED`, and `RETRAIN_CANDIDATE_TRIGGERED`.",
+      "initial_hypothesis": "Upstream duplicate POS ingestion.",
+      "actual_root_cause": "Structural demand regime shift increased mean daily sales while DQ duplicate rate remained 0.0.",
+      "investigation_steps": [
+        "Confirmed DQ duplicate rate == 0% to rule out pipeline corruption.",
+        "Inspected `feature_drift` PSI vs `demand_drift` mean shift and realized WAPE degradation."
+      ],
+      "components_involved": [
+        "evaluation/drift.py"
+      ],
+      "correction": "Differentiated covariate PSI, target demand shift, and realized error degradation; triggered reviewable retraining without auto-promotion.",
+      "regression_test": "tests/test_monitoring_and_failures.py::test_demand_shift_triggers_reviewable_retrain_without_autopromote",
+      "before_fix_result": {
+        "baseline_regime_status": "STABLE"
+      },
+      "after_fix_result": {
+        "surged_demand_status": "SIGNIFICANT_DEMAND_SHIFT",
+        "retraining_policy_status": "RETRAIN_CANDIDATE_TRIGGERED",
+        "auto_promote_allowed": false
+      },
+      "remaining_limitations": "Realized demand drift requires POS actuals to arrive; pre-arrival relies on covariate PSI."
+    },
+    {
+      "incident_id": "EXP-09",
+      "title": "Model Artifact Unavailable or Checksum Tampered Before Inference",
+      "detection": "Pre-deserialization confinement and SHA-256 verification raised immediate deterministic exception.",
+      "initial_hypothesis": "Corrupted volume mount or unauthorized binary replacement.",
+      "actual_root_cause": "Missing or hash-mismatched artifact file detected prior to `pickle.loads`.",
+      "investigation_steps": [
+        "Tested missing artifact path and mismatched SHA-256 digest against `load_verified_artifact`.",
+        "Verified zero unsafe deserialization occurs when SHA-256 mismatches."
+      ],
+      "components_involved": [
+        "models/ml_models.py",
+        "workers/batch_inference.py"
+      ],
+      "correction": "Enforced `is_relative_to(ARTIFACTS_ROOT)` confinement + mandatory SHA-256 verification before loading model bytes.",
+      "regression_test": "tests/test_auth_and_security.py::test_tampered_or_missing_artifact_blocked",
+      "before_fix_result": {
+        "missing_exception": "FileNotFoundError",
+        "tampered_exception": "Model artifact SHA-256 integrity check failed! Expected 0000000000000000"
+      },
+      "after_fix_result": {
+        "verified_artifact_loaded": "LightGBM_Global"
+      },
+      "remaining_limitations": "Requires object-storage versioning/backups in cloud deployments for automated artifact recovery."
+    },
+    {
+      "incident_id": "EXP-10",
+      "title": "Interrupted Batch Inference & Idempotent Retry Recovery",
+      "detection": "Worker caught `SIMULATED_MID_BATCH_INTERRUPTION` and recorded `FAILED` status; subsequent retry succeeded idempotently.",
+      "initial_hypothesis": "Transient worker preemption during multi-chunk batch write.",
+      "actual_root_cause": "Mid-batch worker interruption aborted execution; retry required composite uniqueness constraint to prevent duplicate forecasts.",
+      "investigation_steps": [
+        "Triggered controlled mid-batch exception, then executed two identical full recovery runs for store `CA_1`.",
+        "Verified row count after Run 1 equals row count after Run 2."
+      ],
+      "components_involved": [
+        "workers/batch_inference.py",
+        "backend/app/db/models.py"
+      ],
+      "correction": "Enforced `uq_forecast_idempotent` (`series_id, forecast_origin, target_date, model_version_id`) with atomic `ON CONFLICT DO UPDATE`.",
+      "regression_test": "tests/test_batch_inference.py::test_batch_inference_idempotent_rerun",
+      "before_fix_result": {
+        "interrupted": true
+      },
+      "after_fix_result": {
+        "rows_after_recovery_run_1": 980,
+        "rows_after_identical_rerun_2": 980,
+        "duplicate_rows_created": 0,
+        "model_execution_ms": 159.099,
+        "total_batch_processing_ms": 1624.755
+      },
+      "remaining_limitations": "Very large multi-million-row batches should partition transactions by store to bound lock duration."
+    },
+    {
+      "incident_id": "EXP-11",
+      "title": "Partial Prediction Persistence Rollback Verification",
+      "detection": "Fault injected after flushing first 1,000-row chunk inside `execute_idempotent_batch_inference`.",
+      "initial_hypothesis": "Chunked commits could leave half-written store forecasts visible to downstream planners.",
+      "actual_root_cause": "Committing per chunk exposes mixed old/new model versions when a batch fails mid-flight.",
+      "investigation_steps": [
+        "Flushed chunk 0 to DB transaction buffer, raised mid-batch RuntimeError, and queried `COUNT(*)`."
+      ],
+      "components_involved": [
+        "workers/batch_inference.py"
+      ],
+      "correction": "Wrapped all batch upsert chunks in a single database transaction with explicit `db.rollback()` on any exception.",
+      "regression_test": "tests/test_batch_inference.py::test_partial_write_rolls_back_atomically",
+      "before_fix_result": {
+        "rows_before_batch": 0,
+        "chunk_0_flushed_before_crash": true
+      },
+      "after_fix_result": {
+        "orphan_partial_rows_persisted_after_crash": 0
+      },
+      "remaining_limitations": "Single-transaction atomicity trades off checkpoint resumability across multi-hour batches."
+    },
+    {
+      "incident_id": "EXP-12",
+      "title": "Unauthorized Model Promotion Attempt by Viewer & Analyst Roles",
+      "detection": "RBAC middleware intercepted promotion request and logged `DENIED` audit event.",
+      "initial_hypothesis": "Insufficient role privilege on governance endpoint.",
+      "actual_root_cause": "Caller lacked `model_reviewer` or `administrator` role.",
+      "investigation_steps": [
+        "Issued `POST /api/v1/models/promote` as `viewer` and `analyst`.",
+        "Verified `HTTP 403` structured error response and `audit_events` `DENIED` entries."
+      ],
+      "components_involved": [
+        "backend/app/core/security.py",
+        "backend/app/main.py"
+      ],
+      "correction": "Protected `/api/v1/models/promote` and `/api/v1/models/rollback` with `require_min_role('model_reviewer')`.",
+      "regression_test": "tests/test_auth_and_security.py::test_rbac_blocks_unauthorized_promotion",
+      "before_fix_result": {
+        "attempted_roles": [
+          "viewer",
+          "analyst"
+        ]
+      },
+      "after_fix_result": {
+        "viewer_http_status": 403,
+        "analyst_http_status": 403,
+        "error_code": "INSUFFICIENT_ROLE_PRIVILEGES"
+      },
+      "remaining_limitations": "Production deployments must pair RBAC with external OIDC/JWKS identity provider (`AUTH_MODE=jwt_rbac`)."
+    },
+    {
+      "incident_id": "EXP-13",
+      "title": "Blocked Promotion of Model Failing Accuracy/Bias Quality Gate",
+      "detection": "Server-side `promote_model_version` rejected promotion with `HTTP 409 MODEL_QUALITY_GATE_FAILED`.",
+      "initial_hypothesis": "Direct REST call bypassing UI button state could promote a rejected challenger.",
+      "actual_root_cause": "Target model (`LightGBM_L1_MedianBiased`) failed directional underforecasting bias gate.",
+      "investigation_steps": [
+        "Sent authorized `model_reviewer` promotion request targeting rejected model ID.",
+        "Verified active Champion remained unchanged and `REJECT_BLOCKED` was recorded in `model_promotions`."
+      ],
+      "components_involved": [
+        "backend/app/services/lifecycle_service.py",
+        "models/registry.py"
+      ],
+      "correction": "Enforced non-bypassable server-side quality & bias gate re-verification inside `promote_model_version()`.",
+      "regression_test": "tests/test_registry_and_rollback.py::test_rejected_model_cannot_become_champion_via_api",
+      "before_fix_result": {
+        "attempted_target_id": "1abcac1b-13bb-47dc-81eb-f86a9db6dc55"
+      },
+      "after_fix_result": {
+        "http_status": 409,
+        "error_code": "MODEL_QUALITY_GATE_FAILED"
+      },
+      "remaining_limitations": "Emergency manual override is intentionally unsupported without code-reviewed threshold change."
+    },
+    {
+      "incident_id": "EXP-14",
+      "title": "Operational Database Connection Outage & Readiness Probe Recovery",
+      "detection": "`GET /health/ready` returned `HTTP 503 DATABASE_UNAVAILABLE` within 1s connect timeout.",
+      "initial_hypothesis": "Database socket unreachable / credentials rejected.",
+      "actual_root_cause": "Simulated PostgreSQL network outage prevented operational query execution.",
+      "investigation_steps": [
+        "Pointed SQLAlchemy pool to unreachable port `127.0.0.1:59999` (`connect_timeout=1`).",
+        "Verified `/health/ready` returned structured 503 with zero leaked password/DSN strings, then restored DB and confirmed 200 recovery."
+      ],
+      "components_involved": [
+        "backend/app/main.py",
+        "backend/app/db/session.py"
+      ],
+      "correction": "Enabled `pool_pre_ping=True` and explicit `SELECT 1` readiness probe returning credential-redacted HTTP 503.",
+      "regression_test": "tests/test_monitoring_and_failures.py::test_database_connection_failure_returns_redacted_503",
+      "before_fix_result": {
+        "outage_http_status": 503,
+        "outage_error_code": "DATABASE_UNAVAILABLE",
+        "leaked_password_in_body": false
+      },
+      "after_fix_result": {
+        "recovered_http_status": 200,
+        "recovered_status": "ready"
+      },
+      "remaining_limitations": "In-flight worker jobs during prolonged DB outage require supervisor retry once DB recovers."
+    },
+    {
+      "incident_id": "EXP-15",
+      "title": "Inventory Policy Sensitivity to Underestimated Supplier Lead Time (2d Assumed vs 9d Actual)",
+      "detection": "Simulated stockout frequency and shortage penalty spiked despite accurate ML demand forecasts.",
+      "initial_hypothesis": "Demand forecast underprediction.",
+      "actual_root_cause": "Replenishment reorder point `s = D_L + SS` was parameterized with stale 2-day supplier lead time while actual deliveries arrived in 9 days.",
+      "investigation_steps": [
+        "Simulated identical ML forecasts & random seed=42 with `assumed_lead_time=2d` vs `actual_lead_time=9d`.",
+        "Recalibrated planning lead time to 9d and measured fill rate & total simulated cost recovery."
+      ],
+      "components_involved": [
+        "inventory_simulation/simulator.py"
+      ],
+      "correction": "Exposed multi-lead-time sensitivity grid (`L in {2, 5, 9}` days) and explicit planning-vs-actual lead-time audit parameters.",
+      "regression_test": "tests/test_inventory_simulation.py::test_underestimated_lead_time_degrades_fill_rate",
+      "before_fix_result": {
+        "is_simulated": true,
+        "misconfigured_fill_rate": 0.54285,
+        "misconfigured_stockout_freq": 0.20119,
+        "misconfigured_total_simulated_cost": 6276.04
+      },
+      "after_fix_result": {
+        "is_simulated": true,
+        "calibrated_fill_rate": 0.7468,
+        "calibrated_stockout_freq": 0.11369,
+        "calibrated_total_simulated_cost": 6102.16
+      },
+      "remaining_limitations": "Simulated lead times are deterministic constants per run; stochastic vendor lead-time variance is an open future extension."
+    }
+  ]
+}

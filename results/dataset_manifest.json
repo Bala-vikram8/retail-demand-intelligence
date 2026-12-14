@@ -1,0 +1,216 @@
+{
+  "manifest_version": "1.0.0",
+  "generated_at_utc": "2026-12-13T10:46:23.982342+00:00",
+  "dataset_id": "m5_forecasting_accuracy_v1",
+  "dataset_title": "M5 Forecasting - Accuracy (University of Nicosia MOFC / Kaggle)",
+  "originating_retailer_context": "Publicly released Walmart US daily item-store sales dataset from the M5 Forecasting competition. Used as an independent retail & front-of-store consumables supply chain benchmark. Not proprietary pharmacy data and never represented as Walgreens operational records.",
+  "licensing_and_redistribution": {
+    "license_summary": "Kaggle M5 Competition Terms - permitted for non-commercial academic, research, and technical benchmarking.",
+    "redistribution_allowed": false,
+    "repository_handling": "Raw and prepared M5 files are strictly excluded via .gitignore and sanitized ZIP packaging. Reproducible acquisition instructions and SHA-256 verification checksums are committed.",
+    "true_unconstrained_demand_available": false,
+    "stockout_censoring_note": "M5 provides observed unit sales only and lacks historical on-hand inventory or stockout flags. Zero-sale days may reflect either zero customer arrivals or shelf stockouts; true unconstrained customer demand cannot be established from observed sales alone."
+  },
+  "evaluated_candidate_datasets": [
+    {
+      "name": "M5 Forecasting - Accuracy",
+      "selected": true,
+      "raw_observations": 59181090,
+      "reason": "Hierarchical brick-and-mortar store-item daily sales across 10 US stores and 3 categories, calendar/SNAP events, weekly sell prices, and authentic intermittent/lumpy retail demand."
+    },
+    {
+      "name": "Corporacion Favorita Grocery Sales Forecasting",
+      "selected": false,
+      "raw_observations_approx": 125497040,
+      "reason": "Credible promotion flags and perishable groceries, but ~4.7 GB uncompressed archive is less efficient for reproducible local Docker single-node Spark verification and also Kaggle redistribution-restricted."
+    },
+    {
+      "name": "UCI Online Retail II (CC BY 4.0)",
+      "selected": false,
+      "raw_observations_approx": 1067371,
+      "reason": "Permissive license, but UK e-commerce giftware lacks multi-store physical retail replenishment hierarchy."
+    }
+  ],
+  "raw_archive_measurements": {
+    "total_series_in_raw_archive": 30490,
+    "total_days_in_raw_archive": 1941,
+    "total_daily_sales_observations_in_raw_archive": 59181090,
+    "raw_date_start": "2011-01-29",
+    "raw_date_end": "2016-05-22",
+    "files": [
+      {
+        "file_name": "m5-forecasting-accuracy.zip",
+        "relative_path": "data/raw/m5/m5-forecasting-accuracy.zip",
+        "size_bytes": 48009163,
+        "sha256": "0349ba38a2efd30d0f5acc6394c1110e140e1a990c650d7b5ca44c5b25dd12f5",
+        "verified_expected_sha256": true,
+        "redistributable": false
+      },
+      {
+        "file_name": "calendar.csv",
+        "relative_path": "data/raw/m5/extracted/calendar.csv",
+        "size_bytes": 103469,
+        "row_count": 1969,
+        "sha256": "d12b5914ef03e66649adf5dd9e996e6602251c22b7a6af8f1f7e3aa12f8860f5",
+        "redistributable": false
+      },
+      {
+        "file_name": "sales_train_evaluation.csv",
+        "relative_path": "data/raw/m5/extracted/sales_train_evaluation.csv",
+        "size_bytes": 121736518,
+        "row_count": 30490,
+        "sha256": "4b4a47c44c38380d2a9168216fea8c9ff2f31b1ddb772f8a0995952a038b8aa0",
+        "redistributable": false
+      },
+      {
+        "file_name": "sales_train_validation.csv",
+        "relative_path": "data/raw/m5/extracted/sales_train_validation.csv",
+        "size_bytes": 120007726,
+        "row_count": 30490,
+        "sha256": "f368e66ed1dbecb48b2cc8fc589bf68b3deddbbb36bf5c88b4d6d0a09b9b6724",
+        "redistributable": false
+      },
+      {
+        "file_name": "sell_prices.csv",
+        "relative_path": "data/raw/m5/extracted/sell_prices.csv",
+        "size_bytes": 203395785,
+        "row_count": 6841121,
+        "sha256": "9da3ad1f8b8ccacdbdc70612191dd375ec24a4ac6625c24b75b3bc60b0bed2ef",
+        "redistributable": false
+      },
+      {
+        "file_name": "sample_submission.csv",
+        "relative_path": "data/raw/m5/extracted/sample_submission.csv",
+        "size_bytes": 5228786,
+        "row_count": 60980,
+        "sha256": "eb7597afbec367475ef25dc6dbbc009b8faa47fa2107252c72a029e3cdf72343",
+        "redistributable": false
+      }
+    ]
+  },
+  "processed_modeling_cohort": {
+    "selection_strategy": "Deterministic stratified quantile sampling across all 10 stores x 7 departments (70 strata), seed=42",
+    "selected_series_count": 300,
+    "selected_days_count": 1095,
+    "processed_daily_observations": 328500,
+    "unique_products": 240,
+    "unique_stores": 10,
+    "date_start": "2013-05-24",
+    "date_end": "2016-05-22",
+    "total_observed_units_sold": 1378637.0,
+    "zero_sales_day_fraction": 0.6026,
+    "category_series_distribution": {
+      "FOODS": 129,
+      "HOBBIES": 86,
+      "HOUSEHOLD": 85
+    },
+    "store_series_distribution": {
+      "CA_1": 35,
+      "CA_2": 35,
+      "CA_3": 34,
+      "CA_4": 28,
+      "TX_1": 28,
+      "TX_2": 28,
+      "TX_3": 28,
+      "WI_1": 28,
+      "WI_2": 28,
+      "WI_3": 28
+    },
+    "syntetos_boylan_demand_pattern_distribution": {
+      "intermittent": 203,
+      "lumpy": 50,
+      "smooth": 37,
+      "erratic": 10
+    },
+    "preparation_time_seconds": 53.752,
+    "landing_files": [
+      {
+        "file_name": "sales_raw.parquet",
+        "relative_path": "data/raw/m5_prepared/sales_raw.parquet",
+        "row_count": 328500,
+        "columns": [
+          "series_id",
+          "item_id",
+          "store_id",
+          "date",
+          "d",
+          "wm_yr_wk",
+          "sales_qty",
+          "sell_price"
+        ],
+        "size_bytes": 749083,
+        "sha256": "74e83083434fb8abee16b6888a2705610fad0aba303da8191dd88d8ec939f340",
+        "redistributable": false
+      },
+      {
+        "file_name": "products_raw.parquet",
+        "relative_path": "data/raw/m5_prepared/products_raw.parquet",
+        "row_count": 240,
+        "columns": [
+          "item_id",
+          "dept_id",
+          "cat_id"
+        ],
+        "size_bytes": 4137,
+        "sha256": "f4d24a5f5f0a2691e1e0fe2133a7f70d039f2ea4703b7aaaea9e2ef4951dfce4",
+        "redistributable": false
+      },
+      {
+        "file_name": "stores_raw.parquet",
+        "relative_path": "data/raw/m5_prepared/stores_raw.parquet",
+        "row_count": 10,
+        "columns": [
+          "store_id",
+          "state_id"
+        ],
+        "size_bytes": 1814,
+        "sha256": "9baa9828d2e04256040b5ef3ad621bc3c7c8e98d407bd0e9c271acbd2836f572",
+        "redistributable": false
+      },
+      {
+        "file_name": "calendar_raw.parquet",
+        "relative_path": "data/raw/m5_prepared/calendar_raw.parquet",
+        "row_count": 1095,
+        "columns": [
+          "d",
+          "date",
+          "wm_yr_wk",
+          "weekday",
+          "wday",
+          "month",
+          "year",
+          "event_name_1",
+          "event_type_1",
+          "event_name_2",
+          "event_type_2",
+          "snap_CA",
+          "snap_TX",
+          "snap_WI"
+        ],
+        "size_bytes": 24003,
+        "sha256": "cd3bbf6f7f5eb10e2f248d45031d1d353141f133b6f94305e08728dab3e4f601",
+        "redistributable": false
+      },
+      {
+        "file_name": "promotions_prices_raw.parquet",
+        "relative_path": "data/raw/m5_prepared/promotions_prices_raw.parquet",
+        "row_count": 328500,
+        "columns": [
+          "series_id",
+          "item_id",
+          "store_id",
+          "date",
+          "wm_yr_wk",
+          "sell_price",
+          "reference_price_28d",
+          "markdown_pct",
+          "price_promo_flag",
+          "snap_active"
+        ],
+        "size_bytes": 317018,
+        "sha256": "2f52860b923d55e3b6bae8f81e05ffa9915e6a6460ec62c8efd741b4ac2b3cdf",
+        "redistributable": false
+      }
+    ]
+  }
+}

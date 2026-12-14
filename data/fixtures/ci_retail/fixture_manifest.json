@@ -1,0 +1,41 @@
+{
+  "dataset_id": "ci_deterministic_fixture_v1",
+  "generated_at_utc": "2026-12-13T10:45:26.347266+00:00",
+  "license": "MIT / CC0 Synthetic Deterministic CI Fixture",
+  "is_synthetic_ci_fixture": true,
+  "series_count": 24,
+  "days_count": 420,
+  "total_observations": 10080,
+  "files": [
+    {
+      "file_name": "sales_raw.parquet",
+      "row_count": 10080,
+      "size_bytes": 22659,
+      "sha256": "16bcb99ef56ec4f6116becb1b297bca433cfe9aea10ddda6966ea6c12007860b"
+    },
+    {
+      "file_name": "products_raw.parquet",
+      "row_count": 6,
+      "size_bytes": 2534,
+      "sha256": "2ed9efcce17433304b4cca40004227aa9d695d9ff50c151ee753b9a25ebfe394"
+    },
+    {
+      "file_name": "stores_raw.parquet",
+      "row_count": 4,
+      "size_bytes": 1775,
+      "sha256": "d1f04de1dd2ac34e085f56ddb5fa62fd2b6c1fafe5d64dc261d6871656f386e8"
+    },
+    {
+      "file_name": "calendar_raw.parquet",
+      "row_count": 420,
+      "size_bytes": 14685,
+      "sha256": "baf57f9c3971fe7b5a6aabbaf38962736fe4f4f3ae3677b906434f7d24ec54f7"
+    },
+    {
+      "file_name": "promotions_prices_raw.parquet",
+      "row_count": 10080,
+      "size_bytes": 12643,
+      "sha256": "909feaccde3db39b712e2e65998d18db938b3c43866f9f88da21443fc4403f40"
+    }
+  ]
+}

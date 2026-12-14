@@ -1,0 +1,16 @@
+{
+  "batch_job_id": "bootstrap_batch_v1",
+  "executed_at_utc": "2026-12-14T09:57:48.389104+00:00",
+  "dataset_version": "m5_cohort_300x1095_v1",
+  "model_version_id": "ce8f3f4e-cdca-4200-b7a4-b8abbf1eda37",
+  "model_version_tag": "v6.0-LightGBM_Global",
+  "model_name": "LightGBM_Global",
+  "forecast_origin": "2016-04-24",
+  "horizon_days": 28,
+  "series_forecasted": 300,
+  "predictions_upserted": 8400,
+  "include_realized_actuals": true,
+  "model_execution_ms": 383.388,
+  "total_batch_processing_ms": 12015.691,
+  "io_and_persistence_overhead_ms": 11632.303
+}

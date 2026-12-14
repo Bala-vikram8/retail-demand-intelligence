@@ -297,7 +297,7 @@ def prepare_m5(
 
     # Demand intermittency profile across selected 300 series (Syntetos-Boylan ADI & CV^2 classification)
     series_stats = []
-    for sid, grp in sales_landing.groupby("series_id", sort=False):
+    for _sid, grp in sales_landing.groupby("series_id", sort=False):
         q = grp["sales_qty"].to_numpy(dtype=np.float64)
         nz = q[q > 0]
         adi = float(len(q) / max(len(nz), 1))

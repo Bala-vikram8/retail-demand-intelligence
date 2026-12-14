@@ -80,7 +80,7 @@ def generate_ci_fixture(repo_root: Path, n_days: int = 420, seed: int = 2026) ->
 
     for store_id, state_id in stores:
         store_scale = {"CA_1": 1.20, "CA_2": 0.95, "TX_1": 1.05, "WI_1": 0.90}[store_id]
-        for item_id, dept_id, cat_id, base_price, base_rate, pattern in products:
+        for item_id, _dept_id, cat_id, base_price, base_rate, pattern in products:
             series_id = f"{item_id}_{store_id}_fixture"
             for idx, cal in enumerate(cal_rows):
                 dt = dates[idx]

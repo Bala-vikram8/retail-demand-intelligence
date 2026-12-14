@@ -1,0 +1,115 @@
+{
+  "verified_at_utc": "2026-12-14T09:57:57.399675+00:00",
+  "total_controls": 12,
+  "passed_controls": 12,
+  "all_controls_passed": true,
+  "controls": [
+    {
+      "control_id": "SEC-01",
+      "title": "Production startup fails closed when demo authentication is enabled",
+      "passed": true,
+      "evidence": {
+        "blocked": true
+      }
+    },
+    {
+      "control_id": "SEC-02",
+      "title": "Production startup rejects placeholder or short JWT secrets",
+      "passed": true,
+      "evidence": {
+        "blocked": true
+      }
+    },
+    {
+      "control_id": "SEC-03",
+      "title": "Production startup rejects default placeholder database passwords",
+      "passed": true,
+      "evidence": {
+        "blocked": true
+      }
+    },
+    {
+      "control_id": "SEC-04",
+      "title": "Model artifact loader blocks path traversal outside ARTIFACTS_ROOT",
+      "passed": true,
+      "evidence": {
+        "confined": true
+      }
+    },
+    {
+      "control_id": "SEC-05",
+      "title": "Model artifact loader verifies cryptographic SHA-256 before deserialization",
+      "passed": true,
+      "evidence": {
+        "sha256_checked_pre_load": true
+      }
+    },
+    {
+      "control_id": "SEC-06",
+      "title": "Tampered JWT bearer tokens are rejected with HTTP 401",
+      "passed": true,
+      "evidence": {
+        "http_status": 401
+      }
+    },
+    {
+      "control_id": "SEC-07",
+      "title": "Viewer role restricted from triggering batch forecasts or inventory simulations",
+      "passed": true,
+      "evidence": {
+        "forecast_status": 403,
+        "simulate_status": 403
+      }
+    },
+    {
+      "control_id": "SEC-08",
+      "title": "Analyst role restricted from model promotion and training job creation",
+      "passed": true,
+      "evidence": {
+        "training_status": 403,
+        "promote_status": 403
+      }
+    },
+    {
+      "control_id": "SEC-09",
+      "title": "Model Reviewer isolated from raw dataset ingestion & training admin endpoints",
+      "passed": true,
+      "evidence": {
+        "ingest_status": 403
+      }
+    },
+    {
+      "control_id": "SEC-10",
+      "title": "Strict input allowlists and regex patterns block path traversal and injection payloads",
+      "passed": true,
+      "evidence": {
+        "ingest_validation": 422,
+        "store_regex_validation": 422
+      }
+    },
+    {
+      "control_id": "SEC-11",
+      "title": "Quality-gate-rejected models cannot become production champion even via Administrator API call",
+      "passed": true,
+      "evidence": {
+        "http_status": 409,
+        "error_code": "MODEL_QUALITY_GATE_FAILED"
+      }
+    },
+    {
+      "control_id": "SEC-12",
+      "title": "Rate limiter enforces HTTP 429 on request bursts and audit trail records DENIED governance events",
+      "passed": true,
+      "evidence": {
+        "rate_limit_statuses": [
+          200,
+          200,
+          200,
+          429,
+          429
+        ],
+        "denied_audit_events_recorded": 6
+      }
+    }
+  ]
+}

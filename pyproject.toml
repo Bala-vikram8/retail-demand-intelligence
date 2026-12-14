@@ -64,10 +64,12 @@ ignore = ["E501", "B008"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+cache_dir = "/tmp/pytest_cache"
 addopts = "-ra -q"
 
 [tool.mypy]
 python_version = "3.12"
+cache_dir = "/tmp/mypy_cache"
 ignore_missing_imports = true
 check_untyped_defs = true
 warn_unused_ignores = true

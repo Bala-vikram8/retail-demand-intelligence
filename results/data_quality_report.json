@@ -1,0 +1,23 @@
+{
+  "layer": "silver",
+  "execution_engine": "local_pyspark_delta",
+  "dataset_version": "m5_cohort_300x1095_v1",
+  "evaluated_at_utc": "2026-12-13 10:53:34",
+  "bronze_sales_input_rows": 328500,
+  "silver_valid_rows": 328500,
+  "quarantined_rows_total": 0,
+  "quarantine_breakdown_by_reason": {},
+  "data_completeness_ratio": 1.0,
+  "duplicate_rate": 0.0,
+  "price_imputed_rows": 791,
+  "price_imputed_rate": 0.002408,
+  "potential_stockout_or_delist_days": 57370,
+  "distinct_series": 300,
+  "distinct_products": 240,
+  "distinct_stores": 10,
+  "min_event_date": "2013-05-24",
+  "max_event_date": "2016-05-22",
+  "stockout_censoring_disclosure": "Observed retail sales do not establish unconstrained customer demand when shelf stock is depleted. Extended >=21-day zero-sale runs are flagged diagnostically via potential_stockout_or_delist_flag.",
+  "elapsed_seconds": 62.3316,
+  "throughput_rows_per_sec": 5270.2
+}

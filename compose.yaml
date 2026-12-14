@@ -1,0 +1,169 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: rdi-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-retail_demand}
+      POSTGRES_USER: ${POSTGRES_USER:-rdi_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-rdi_local_dev_password_change_me}
+    ports:
+      - "5432:5432"
+    volumes:
+      - rdi_pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-rdi_app} -d ${POSTGRES_DB:-retail_demand}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  mlflow:
+    image: rdi-backend:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: rdi-mlflow
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command:
+      - sh
+      - -c
+      - >
+        mlflow server
+        --backend-store-uri postgresql+psycopg2://${POSTGRES_USER:-rdi_app}:${POSTGRES_PASSWORD:-rdi_local_dev_password_change_me}@postgres:5432/${POSTGRES_DB:-retail_demand}
+        --default-artifact-root /mlflow/artifacts
+        --host 0.0.0.0
+        --port 5000
+    ports:
+      - "5000:5000"
+    volumes:
+      - rdi_mlflow_artifacts:/mlflow/artifacts
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:5000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  backend:
+    image: rdi-backend:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: rdi-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mlflow:
+        condition: service_healthy
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      AUTH_MODE: ${AUTH_MODE:-demo_header}
+      ENABLE_DEMO_AUTH: ${ENABLE_DEMO_AUTH:-true}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-dev-only-jwt-secret-key-at-least-32-bytes-long}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-rdi_app}:${POSTGRES_PASSWORD:-rdi_local_dev_password_change_me}@postgres:5432/${POSTGRES_DB:-retail_demand}
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      MLFLOW_EXPERIMENT_NAME: enterprise-retail-demand-forecasting
+      REPO_ROOT: /app
+      LAKEHOUSE_ROOT: /app/data/lakehouse
+      ARTIFACTS_ROOT: /app/artifacts
+      RESULTS_ROOT: /app/results
+      OTEL_SERVICE_NAME: retail-demand-backend
+      OTEL_TRACES_ENABLED: "true"
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app/backend
+      - ./pipelines:/app/pipelines
+      - ./features:/app/features
+      - ./forecasting:/app/forecasting
+      - ./models:/app/models
+      - ./workers:/app/workers
+      - ./inventory_simulation:/app/inventory_simulation
+      - ./evaluation:/app/evaluation
+      - ./scripts:/app/scripts
+      - ./tests:/app/tests
+      - ./data:/app/data
+      - ./results:/app/results
+      - ./artifacts:/app/artifacts
+      - rdi_mlflow_artifacts:/mlflow/artifacts
+    mem_limit: 2560m
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health/live"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+  worker:
+    image: rdi-backend:latest
+    container_name: rdi-worker
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mlflow:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+    command: ["python", "-u", "-m", "workers.job_runner"]
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-rdi_app}:${POSTGRES_PASSWORD:-rdi_local_dev_password_change_me}@postgres:5432/${POSTGRES_DB:-retail_demand}
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      MLFLOW_EXPERIMENT_NAME: enterprise-retail-demand-forecasting
+      REPO_ROOT: /app
+      LAKEHOUSE_ROOT: /app/data/lakehouse
+      ARTIFACTS_ROOT: /app/artifacts
+      RESULTS_ROOT: /app/results
+      SPARK_MASTER: local[4]
+      SPARK_DRIVER_MEMORY: 2g
+    volumes:
+      - ./backend:/app/backend
+      - ./pipelines:/app/pipelines
+      - ./features:/app/features
+      - ./forecasting:/app/forecasting
+      - ./models:/app/models
+      - ./workers:/app/workers
+      - ./inventory_simulation:/app/inventory_simulation
+      - ./evaluation:/app/evaluation
+      - ./scripts:/app/scripts
+      - ./data:/app/data
+      - ./results:/app/results
+      - ./artifacts:/app/artifacts
+      - rdi_mlflow_artifacts:/mlflow/artifacts
+    mem_limit: 3072m
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_BASE_URL: http://localhost:8000
+    container_name: rdi-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      NEXT_PUBLIC_API_BASE_URL: http://localhost:8000
+      INTERNAL_API_BASE_URL: http://backend:8000
+    ports:
+      - "3000:3000"
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000 >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+volumes:
+  rdi_pgdata:
+  rdi_mlflow_artifacts:

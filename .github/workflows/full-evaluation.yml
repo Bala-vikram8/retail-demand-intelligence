@@ -1,0 +1,70 @@
+name: Full M5 Cohort Evaluation Workflow (Authorized Kaggle Secrets)
+
+on:
+  workflow_dispatch:
+    inputs:
+      series_count:
+        description: "Stratified M5 SKU-store series count"
+        required: false
+        default: "300"
+      days_count:
+        description: "Chronological trailing days count"
+        required: false
+        default: "1095"
+
+jobs:
+  full-m5-evaluation:
+    name: Full M5 Medallion, Rolling Backtest, Inventory Simulation & Failure Suite
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify Kaggle Credentials Secret Presence
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+        run: |
+          if [ -z "$KAGGLE_USERNAME" ] || [ -z "$KAGGLE_KEY" ]; then
+            echo "KAGGLE_USERNAME and KAGGLE_KEY repository secrets are required to download redistribution-restricted M5 data."
+            exit 1
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install Dependencies & Acquire Official M5 Archive
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+        run: |
+          pip install -r requirements.lock kaggle
+          pip install --no-deps -e .
+          SPARK_JARS_DIR="$(python -c 'import os, pyspark; print(os.path.join(os.path.dirname(pyspark.__file__), "jars"))')"
+          curl -fsSL "https://repo1.maven.org/maven2/io/delta/delta-spark_2.12/3.2.1/delta-spark_2.12-3.2.1.jar" -o "${SPARK_JARS_DIR}/delta-spark_2.12-3.2.1.jar"
+          curl -fsSL "https://repo1.maven.org/maven2/io/delta/delta-storage/3.2.1/delta-storage-3.2.1.jar" -o "${SPARK_JARS_DIR}/delta-storage-3.2.1.jar"
+          curl -fsSL "https://repo1.maven.org/maven2/org/antlr/antlr4-runtime/4.9.3/antlr4-runtime-4.9.3.jar" -o "${SPARK_JARS_DIR}/antlr4-runtime-4.9.3.jar"
+          mkdir -p data/raw/m5/extracted
+          kaggle competitions download -c m5-forecasting-accuracy -p data/raw/m5
+          unzip -q data/raw/m5/m5-forecasting-accuracy.zip -d data/raw/m5/extracted
+
+      - name: Execute Full M5 Pipeline & Upload Auditable Results
+        run: |
+          python scripts/generate_ci_fixture.py
+          python scripts/prepare_m5_dataset.py --series-count ${{ inputs.series_count }} --days-count ${{ inputs.days_count }}
+          python -m pipelines.medallion_orchestrator --dataset-mode m5_local
+          python -m forecasting.backtest_runner
+          python -m inventory_simulation.simulator
+          python scripts/run_failure_experiments.py
+          python scripts/run_security_verification.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: m5-evaluation-reports
+          path: results/

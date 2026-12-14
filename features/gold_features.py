@@ -25,7 +25,6 @@ from delta.tables import DeltaTable
 from pyspark.sql import DataFrame, SparkSession, Window
 from pyspark.sql import functions as F
 
-
 FEATURE_AVAILABILITY_CONTRACT: dict[str, str] = {
     # Static store / product hierarchy codes
     "cat_code": "STATIC_ENTITY_METADATA",
@@ -250,11 +249,20 @@ def run_gold_feature_pipeline(
     gold_rows = persisted_gold.count()
     hist_row = DeltaTable.forPath(spark, gold_delta_path).history(1).select("version", "operation").collect()[0]
 
-    # Export clean single-file Parquet snapshot for deterministic pandas/numpy ML training & backtesting
+    # Export clean single-file Parquet snapshot via native Spark Parquet writer + PyArrow (avoids Python 3.12 toPandas distutils & JVM serialization overhead)
+    tmp_parquet_dir = snapshot_dir / f"_spark_parquet_{dataset_version}"
+    persisted_gold.write.mode("overwrite").parquet(str(tmp_parquet_dir))
+    import shutil
+
+    import pandas as pd
+
+    pdf = pd.read_parquet(tmp_parquet_dir)
+    pdf["event_date"] = pd.to_datetime(pdf["event_date"]).dt.strftime("%Y-%m-%d")
     snapshot_file = snapshot_dir / f"demand_features_{dataset_version}.parquet"
-    persisted_gold.toPandas().sort_values(["series_id", "event_date"]).reset_index(drop=True).to_parquet(
+    pdf.sort_values(["series_id", "event_date"]).reset_index(drop=True).to_parquet(
         snapshot_file, index=False
     )
+    shutil.rmtree(tmp_parquet_dir, ignore_errors=True)
 
     elapsed = round(time.perf_counter() - t0, 4)
     return {
