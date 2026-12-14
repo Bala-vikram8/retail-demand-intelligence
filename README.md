@@ -46,25 +46,28 @@ flowchart LR
 
 ## 2. Live Retail Operations Console Walkthrough (Screenshots)
 
-Captured directly from our clean 5-container Docker Compose deployment (`http://localhost:3000`, `328,500` M5 observations, `8,400` persisted PostgreSQL champion test forecasts, live `LightGBM_Global` Champion):
+Captured directly from our clean 5-container Docker Compose deployment (`http://localhost:3000`, `328,500` M5 observations, `8,400` persisted PostgreSQL champion test forecasts, `7` live MLflow runs, `LightGBM_Global` Champion):
 
-### 1) Executive Overview — Cohort KPIs, Champion WAPE/Bias & Simulated Fill Rate
+### 1) Executive Overview — Cohort KPIs (`328,500` Obs), Champion WAPE (`42.50%`), Bias (`-7.98%`) & Simulated Fill Rate (`82.36%`)
 ![Executive Overview](docs/screenshots/01_executive_overview.png)
 
-### 2) Actual vs. Predicted Horizon Analysis (`h = 1..28` Fixed-Origin + `P10–P90` Intervals)
+### 2) Actual vs. Predicted Horizon Analysis (`FOODS_2_197_CA_1_evaluation`: `27.42%` SKU WAPE, `6.013` MAE, `P10–P90` Interval Ribbon)
 ![Actual vs Predicted Analysis](docs/screenshots/02_actual_vs_predicted.png)
 
-### 3) Model Comparison & Directional Forecast Bias Governance (`[-8%, +8%]` Gate)
-![Model Comparison and Forecast Bias](docs/screenshots/03_model_comparison.png)
+### 3) Model Comparison — Statistical Baselines vs. Global & Local ML (`Frozen Test SHA-256` + 95% Block-Bootstrap CIs)
+![Model Comparison](docs/screenshots/03_model_comparison.png)
 
-### 4) Directional Signed Bias Diagnostics & Rejected L1 Underforecaster Evidence
+### 4) Directional Signed Forecast Bias Diagnostics (`[-8%, +8%]` Gate Corridor Blocking `-13.69%` / `-18.24%` L1 Underforecaster)
 ![Forecast Bias Analysis](docs/screenshots/04_forecast_bias.png)
 
-### 5) Stochastic `(R, s, S)` Inventory Policy Simulator (`SIMULATED OUTCOMES` + 27-Point Sensitivity Grid)
+### 5) Interactive Stochastic `(R, s, S)` Inventory Policy Simulator (`SIMULATED OUTCOMES`: `75.40%` → `82.36%` Fill Rate + 27-Point Grid)
 ![Stochastic Inventory Simulation](docs/screenshots/05_inventory_simulation.png)
 
-### 6) MLflow Model Lifecycle Registry, Quality Gates, Rollback & Drift Monitoring
-![Model Registry and Monitoring](docs/screenshots/06_registry_and_monitoring.png)
+### 6) MLflow Model Lifecycle Registry, Non-Bypassable Quality Gates, SHA-256 Digests & Rollback Control
+![Model Registry](docs/screenshots/06_model_registry.png)
+
+### 7) Covariate Feature Drift (`Max PSI 0.0765`), Demand Shift (`PSI 0.0212`), Realized Accuracy & Retraining Governance (`Auto-Promote: false`)
+![Monitoring and Drift](docs/screenshots/07_monitoring_and_drift.png)
 
 ---
 

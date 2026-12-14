@@ -1,3 +1,4 @@
 -- Enterprise Retail Demand Intelligence PostgreSQL Bootstrap
--- Managed tables are created deterministically via Alembic migrations (`0001_initial`).
-SELECT 'PostgreSQL 16 operational instance initialized for retail_demand' AS bootstrap_status;
+-- Isolates MLflow tracking metadata DB from the operational application DB (`retail_demand`).
+CREATE DATABASE mlflow_tracking;
+SELECT 'PostgreSQL 16 initialized retail_demand and mlflow_tracking databases' AS bootstrap_status;

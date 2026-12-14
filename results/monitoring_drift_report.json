@@ -1,0 +1,131 @@
+{
+  "evaluated_at_utc": "2026-12-14T10:36:54.269444+00:00",
+  "active_model_version": "v6.0-LightGBM_Global",
+  "active_model_name": "LightGBM_Global",
+  "model_age_days": 0.0,
+  "data_quality_health": {
+    "completeness_ratio": 1.0,
+    "missing_or_imputed_price_rate": 0.002408,
+    "duplicate_record_rate": 0.0,
+    "quarantined_rows_total": 0
+  },
+  "operational_inference_health": {
+    "expected_active_series": 300,
+    "predicted_series_count": 300,
+    "prediction_coverage_ratio": 1.0,
+    "last_batch_total_duration_ms": 12015.691,
+    "last_batch_model_execution_ms": 383.388,
+    "failed_inference_jobs_count": 0
+  },
+  "feature_drift": {
+    "overall_status": "STABLE",
+    "max_feature_psi": 0.07654,
+    "drifted_features": [],
+    "features": {
+      "lag_1": {
+        "psi": 0.02135,
+        "ks_statistic": 0.07024,
+        "ks_pvalue": 0.0,
+        "ref_mean": 4.1819,
+        "cur_mean": 4.4419,
+        "status": "STABLE"
+      },
+      "rolling_mean_7": {
+        "psi": 0.07489,
+        "ks_statistic": 0.11595,
+        "ks_pvalue": 0.0,
+        "ref_mean": 4.1812,
+        "cur_mean": 4.4323,
+        "status": "STABLE"
+      },
+      "rolling_mean_28": {
+        "psi": 0.07654,
+        "ks_statistic": 0.09975,
+        "ks_pvalue": 0.0,
+        "ref_mean": 4.1834,
+        "cur_mean": 4.3418,
+        "status": "STABLE"
+      },
+      "rolling_std_28": {
+        "psi": 0.07591,
+        "ks_statistic": 0.09381,
+        "ks_pvalue": 0.0,
+        "ref_mean": 2.4939,
+        "cur_mean": 2.2977,
+        "status": "STABLE"
+      },
+      "rolling_zero_rate_28": {
+        "psi": 0.06751,
+        "ks_statistic": 0.10269,
+        "ks_pvalue": 0.0,
+        "ref_mean": 0.6047,
+        "cur_mean": 0.5539,
+        "status": "STABLE"
+      },
+      "lag_price_1": {
+        "psi": 0.02181,
+        "ks_statistic": 0.01868,
+        "ks_pvalue": 0.00657,
+        "ref_mean": 4.5151,
+        "cur_mean": 4.5286,
+        "status": "STABLE"
+      },
+      "price_ratio_vs_ref28": {
+        "psi": 0.00304,
+        "ks_statistic": 0.00745,
+        "ks_pvalue": 0.751934,
+        "ref_mean": 0.998,
+        "cur_mean": 0.9992,
+        "status": "STABLE"
+      },
+      "known_promo_flag": {
+        "psi": 0.0,
+        "ks_statistic": 0.00537,
+        "ks_pvalue": 0.971305,
+        "ref_mean": 0.0106,
+        "cur_mean": 0.0052,
+        "status": "STABLE"
+      }
+    }
+  },
+  "demand_drift": {
+    "status": "STABLE",
+    "demand_psi": 0.02117,
+    "reference_mean_daily_sales": 4.1826,
+    "current_mean_daily_sales": 4.4915,
+    "relative_mean_shift": 0.07388,
+    "reference_zero_sales_rate": 0.6038,
+    "current_zero_sales_rate": 0.5335,
+    "realized_observation_count": 8400
+  },
+  "performance_monitoring": {
+    "status": "HEALTHY",
+    "measurable": true,
+    "realized_rows": 8400,
+    "pending_actuals_rows": 0,
+    "validation_benchmark_wape": 0.43968,
+    "realized_metrics": {
+      "count": 8400,
+      "total_actual_units": 37729.0,
+      "total_predicted_units": 34717.3628,
+      "mae": 1.90911,
+      "rmse": 5.02926,
+      "wape": 0.42504,
+      "signed_bias": -0.07982,
+      "mase": null,
+      "rmsse": null,
+      "scaled_series_evaluated": 0,
+      "picp_80": 0.87393,
+      "mean_interval_width_80": 5.93678,
+      "zero_denominator": false
+    },
+    "relative_wape_degradation_vs_validation": -0.0333,
+    "bias_alert_triggered": false
+  },
+  "retraining_policy": {
+    "policy_status": "NO_RETRAIN_REQUIRED",
+    "trigger_reasons": [],
+    "auto_promote_allowed": false,
+    "governance_rule": "Retraining triggers register a challenger training job only. Candidate models can NEVER be auto-promoted; they must pass validation accuracy + directional bias quality gates and receive explicit Model Reviewer / Administrator approval."
+  }
+}
