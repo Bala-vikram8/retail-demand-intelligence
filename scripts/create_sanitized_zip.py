@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import os
 import zipfile
 from pathlib import Path
 
@@ -67,15 +68,24 @@ def build_sanitized_zip(repo_root: Path, output_zip: Path) -> dict:
     added_files: list[str] = []
 
     with zipfile.ZipFile(output_zip, mode="w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
-        for path in sorted(repo_root.rglob("*")):
-            if not path.is_file():
-                continue
-            rel_posix = path.relative_to(repo_root).as_posix()
-            if should_exclude(rel_posix, path.name):
-                continue
-            arcname = f"retail-demand-intelligence/{rel_posix}"
-            zf.write(path, arcname=arcname)
-            added_files.append(arcname)
+        for cur_root, dirs, files in os.walk(repo_root):
+            rel_dir = Path(cur_root).relative_to(repo_root).as_posix()
+            rel_dir_prefix = "" if rel_dir == "." else f"{rel_dir}/"
+            # Prune excluded directories in-place so os.walk never descends into node_modules or data/raw
+            dirs[:] = sorted(
+                d
+                for d in dirs
+                if d != "__pycache__"
+                and not any(f"{rel_dir_prefix}{d}/".startswith(p) for p in EXCLUDED_DIR_PREFIXES)
+            )
+            for fname in sorted(files):
+                rel_posix = f"{rel_dir_prefix}{fname}"
+                if should_exclude(rel_posix, fname):
+                    continue
+                fpath = Path(cur_root) / fname
+                arcname = f"retail-demand-intelligence/{rel_posix}"
+                zf.write(fpath, arcname=arcname)
+                added_files.append(arcname)
 
     # Post-creation compliance verification scan
     with zipfile.ZipFile(output_zip, mode="r") as zf:
