@@ -29,7 +29,7 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -38,6 +38,7 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+          cache-dependency-path: requirements.lock
 
       - name: Install Dependencies & Acquire Official M5 Archive
         env:
@@ -45,7 +46,6 @@ jobs:
           KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
         run: |
           pip install -r requirements.lock kaggle
-          pip install --no-deps -e .
           SPARK_JARS_DIR="$(python -c 'import os, pyspark; print(os.path.join(os.path.dirname(pyspark.__file__), "jars"))')"
           curl -fsSL "https://repo1.maven.org/maven2/io/delta/delta-spark_2.12/3.2.1/delta-spark_2.12-3.2.1.jar" -o "${SPARK_JARS_DIR}/delta-spark_2.12-3.2.1.jar"
           curl -fsSL "https://repo1.maven.org/maven2/io/delta/delta-storage/3.2.1/delta-storage-3.2.1.jar" -o "${SPARK_JARS_DIR}/delta-storage-3.2.1.jar"
